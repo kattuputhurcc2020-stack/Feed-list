@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>KPT MCC Feed List</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;700&display=swap">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(120deg,#e0e8f3 0%, #f9fcff 100%);
+    margin: 0;
+    padding: 13px;
+    color: #24304e;
+    min-height: 100vh;
+  }
+  #headerRow {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 4px 14px;
+    max-width: 920px;
+    margin: 18px auto 8px auto;
+    flex-wrap: wrap;
+  }
+  .app-title {
+    margin: 0 8px 0 0;
+    font-size: 2.1rem;
+    font-weight: 800;
+    color: #1f4176;
+    letter-spacing: 1px;
+    text-shadow: 0 2px 10px #aac0df33;
+    line-height: 1.23;
+  }
+  #topControls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex: 0 0 auto;
+  }
+  .tab-btn, .clear-btn {
+    background: linear-gradient(93deg, #3d87ed 65%, #5bd786 100%);
+    color: white;
+    padding: 9px 13px;
+    font-size: 1.07em;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: 700;
+    transition: background 0.18s, transform 0.12s;
+    user-select: none;
+    box-shadow: 0 3px 12px rgba(35,90,210,0.09);
+    outline: none;
+    border-bottom: 2px solid #2b68b8;
+  }
+  .tab-btn:active, .clear-btn:active { transform: scale(0.97);}
+  .tab-btn:hover, .clear-btn:hover, .tab-btn:focus, .clear-btn:focus {
+    background: linear-gradient(93deg, #2764b3 70%, #51d875 100%);
+  }
+  .clear-btn {
+    background: linear-gradient(99deg, #f7714c 60%, #ea3970 100%);
+    border-bottom: 2px solid #b63841;
+    margin-left: 7px;
+  }
+  .clear-btn:hover, .clear-btn:focus {
+    background: linear-gradient(99deg, #d15132 60%, #c12959 100%);
+  }
+  #totalBags {
+    max-width: 920px;
+    margin: 8px auto 13px auto;
+    font-weight: 800;
+    color: #1b4682;
+    font-size: 1.16em;
+    background: rgba(180,210,245,0.12);
+    padding: 12px 10px 8px 0;
+    text-align: right;
+    letter-spacing: 0.05em;
+    border-radius: 7px;
+  }
+  form {
+    background: #ffffffee;
+    padding: 25px 22px 17px 22px;
+    border-radius: 14px;
+    box-shadow: 0 8px 28px 0 rgba(64,112,162,0.13);
+    max-width: 420px;
+    margin: 0 auto 16px auto;
+    border: 1.6px solid #e0e7f4;
+  }
+  label {
+    font-weight: 700;
+    margin-top: 13px;
+    margin-bottom: 4px;
+    display: block;
+    color: #29558e;
+    font-size: 1.03em;
+    letter-spacing: 0.04em;
+  }
+  input, select {
+    width: 100%;
+    padding: 10px 13px;
+    font-size: 1.13em;
+    border: 1.4px solid #b0b9d2;
+    border-radius: 6px;
+    margin-bottom: 10px;
+    box-sizing: border-box;
+    background: #f7fbff;
+    color: #2c3542;
+    transition: border 0.2s;
+  }
+  input:disabled, select:disabled {
+    background: #e9eef8 !important;
+    color: #81888b;
+  }
+  input:focus, select:focus {
+    border: 2px solid #2196f3;
+    background: #fff;
+    outline: none;
+  }
+  .form-btn {
+    background: linear-gradient(94deg, #46b4ee 67%, #315dbb 100%);
+    color: white;
+    padding: 13px 0;
+    font-size: 1.17em;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    margin-top: 12px;
+    width: 100%;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    transition: background 0.2s, transform 0.1s;
+    box-shadow: 0 1px 7px rgba(80,166,228,0.08);
+  }
+  .form-btn:active { transform: scale(0.98);}
+  .form-btn:hover, .form-btn:focus { background: linear-gradient(to right, #2c70c7, #49b773);}
+  table {
+    margin: 0 auto;
+    width: 100%;
+    max-width: 740px;
+    border-collapse: collapse;
+    background: #ffffffef;
+    border-radius: 12px;
+    overflow: hidden;
+    font-size: 1em;
+    box-shadow: 0 6px 25px rgb(128 148 195 / 20%);
+  }
+  th, td {
+    padding: 13px 8px;
+    border-bottom: 1px solid #dbe6fd;
+    text-align: center;
+    color:#2f3144;
+  }
+  th {
+    background: linear-gradient(93deg, #3273c8 68%, #46b3d1 100%);
+    color: white;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    font-size: 1em;
+  }
+  tr:hover { background-color: #eaf6fe; }
+  .btn {
+    padding: 7px 12px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 1em;
+    margin: 0 2px;
+    transition: background 0.2s, transform 0.08s;
+    outline:none;
+  }
+  .btn-edit { background: linear-gradient(93deg,#29c7d6 70%,#3e80e6 100%); color: #fff;}
+  .btn-edit:hover, .btn-edit:focus { background: linear-gradient(93deg,#169bb7 70%,#336ec9 100%);}
+  .btn-delete { background: linear-gradient(93deg,#ec6a4e 70%,#d9295d 100%); color:white;}
+  .btn-delete:hover, .btn-delete:focus { background: linear-gradient(93deg,#ab392a 70%,#6d1331 100%);}
+  .message {
+    max-width: 440px;
+    margin: 0 auto 13px auto;
+    padding: 13px 16px;
+    background: #e6f7ea;
+    color: #17603e;
+    border-left: 5px solid #19cb7b;
+    border-radius: 7px;
+    font-size: 1.04em;
+    box-shadow: 0 2px 4px rgba(34,125,59,0.07);
+    text-align: center;
+  }
+  #summaryModal {
+    display: none;
+    position: fixed;
+    z-index: 999;
+    left: 0; top: 0; right: 0; bottom: 0;
+    background-color: rgba(0,0,0,0.33);
+  }
+  #summaryContent {
+    background: #fff;
+    padding: 23px 15px;
+    border-radius: 14px;
+    max-width: 425px;
+    margin: 90px auto;
+    box-shadow: 0 8px 32px #72798b33;
+  }
+  #summaryContent h3 {
+    margin-top: 0;
+    color: #2865a2;
+    font-size: 1.12em;
+    margin-bottom: 15px;
+    letter-spacing: 0.08em;
+  }
+  #summaryContent table { width: 100%; border-collapse: collapse;}
+  #summaryContent th, #summaryContent td {
+    border: 1px solid #b2c9ed;
+    padding: 11px 7px;
+    text-align: center;
+  }
+  #summaryContent th {
+    background: #397edd;
+    color: white;
+  }
+  #closeSummary {
+    margin-top: 15px;
+    background: linear-gradient(94deg, #fa7362 67%, #d9295d 100%);
+    font-weight: 700;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 13px 0;
+    cursor: pointer;
+    width: 100%;
+    font-size: 1em;
+  }
+  #closeSummary:hover { background:linear-gradient(94deg, #d43d2e 67%, #a5184b 100%);}
+  @media (max-width: 600px) {
+    #headerRow {flex-direction: column;align-items: stretch;gap:7px;max-width:100%;}
+    .app-title {font-size:1.24em;margin:4px 0;}
+    #topControls{gap:5px;}
+    #totalBags{font-size:1em;padding:9px;}
+    table,#summaryContent table{font-size:0.97em;}
+    form, .message, #summaryContent{max-width:100%;padding:12px 5px;}
+    th,td{padding:8px 3px;}
+    .tab-btn,#closeSummary,.form-btn{font-size:1em;padding:9px;}
+    .btn{padding:6px 10px;font-size:0.97em;}
+  }
+</style>
+</head>
+<body>
+<div id="headerRow">
+  <h1 class="app-title">KPT MCC Feed list</h1>
+  <div id="topControls" role="region" aria-label="Action buttons">
+    <button id="unlockBtn" class="tab-btn">Unlock Fields</button>
+    <button id="summaryBtn" class="tab-btn">View Summary</button>
+    <button id="exportBtn" class="tab-btn" style="background:linear-gradient(93deg, #32b15a 70%, #78fad0 100%);border-bottom:2px solid #19905e;">Export Excel</button>
+    <button id="clearBtn" class="clear-btn">Clear All</button>
+  </div>
+</div>
+<div id="totalBags"></div>
+<form id="dataForm" autocomplete="off" novalidate>
+  <label for="centerCode">Center Code:</label>
+  <input type="text" id="centerCode" inputmode="numeric" autocapitalize="characters" maxlength="8" required autocomplete="off"/>
+  <label for="feedType">Feed Type:</label>
+  <select id="feedType" required>
+    <option value="Pro" selected>Pro</option>
+    <option value="Pro Plus">Pro Plus</option>
+    <option value="Pro 50 KG">Pro 50 KG</option>
+  </select>
+  <label for="farmerId">Farmer ID:</label>
+  <input type="text" id="farmerId" inputmode="numeric" maxlength="12" required autocomplete="off"/>
+  <label for="numBags">Number of Bags:</label>
+  <input type="number" id="numBags" min="1" required inputmode="numeric" pattern="[0-9]*" autocomplete="off"/>
+  <button type="submit" class="form-btn" id="submitBtn">Add Entry</button>
+</form>
+<div id="message" class="message" role="alert" aria-live="polite" style="display:none;"></div>
+<table id="dataTable" aria-label="Entered Feed Sale Data">
+  <thead>
+    <tr>
+      <th>Center Code</th><th>Feed Type</th><th>Farmer ID</th><th>Number of Bags</th><th>Actions</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+<div id="summaryModal" role="dialog" aria-modal="true" tabindex="-1" style="display:none;">
+  <div id="summaryContent">
+    <h3 id="summaryTitle">Center Code Wise Bag Count Summary</h3>
+    <table id="summaryTable"><thead><tr><th>Center Code</th><th>Total Bags</th></tr></thead><tbody></tbody></table>
+    <button id="closeSummary">Close Summary</button>
+  </div>
+</div>
+<script>
+const STORAGE_KEY = "kpt_feed_list_entries";
+const form = document.getElementById('dataForm'),
+centerCodeInput = document.getElementById('centerCode'),
+feedTypeInput = document.getElementById('feedType'),
+farmerIdInput = document.getElementById('farmerId'),
+numBagsInput = document.getElementById('numBags'),
+submitBtn = document.getElementById('submitBtn'),
+unlockBtn = document.getElementById('unlockBtn'),
+summaryBtn = document.getElementById('summaryBtn'),
+exportBtn = document.getElementById('exportBtn'),
+clearBtn = document.getElementById('clearBtn'),
+dataTableBody = document.querySelector('#dataTable tbody'),
+messageDiv = document.getElementById('message'),
+totalBagsDiv = document.getElementById('totalBags'),
+summaryModal = document.getElementById('summaryModal'),
+summaryTableBody = document.querySelector('#summaryTable tbody'),
+closeSummaryBtn = document.getElementById('closeSummary');
+
+let entries = [];
+let editIndex = -1;
+
+// Load/Save
+function restoreData() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try { entries = JSON.parse(saved); if(!Array.isArray(entries))entries=[]; }
+    catch { entries = []; }
+  }
+}
+function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); }
+
+window.addEventListener('DOMContentLoaded', () => {
+  restoreData(); resetForm(); updateTable();
+});
+
+// UI Utility
+function lockCenterAndFeed(lock) {
+  centerCodeInput.disabled = lock;
+  feedTypeInput.disabled = lock;
+  unlockBtn.setAttribute('aria-expanded', !lock);
+}
+function showMessage(text) {
+  messageDiv.textContent = text;
+  messageDiv.style.display = 'block';
+  setTimeout(() => { messageDiv.style.display = 'none'; }, 2100);
+}
+function prefillCenterAndFeed() {
+  if (entries.length > 0) {
+    const lastEntry = entries[entries.length - 1];
+    centerCodeInput.value = lastEntry.centerCode;
+    feedTypeInput.value = lastEntry.feedType;
+    lockCenterAndFeed(true);
+  } else {
+    centerCodeInput.value = '';
+    feedTypeInput.value = 'Pro';
+    lockCenterAndFeed(false);
+  }
+}
+function resetForm() {
+  form.reset();
+  editIndex = -1;
+  submitBtn.textContent = 'Add Entry';
+  prefillCenterAndFeed();
+  setTimeout(() => farmerIdInput.focus(), 80);
+}
+function updateTable() {
+  dataTableBody.innerHTML = '';
+  entries.forEach((entry, index) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${entry.centerCode}</td>
+      <td>${entry.feedType}</td>
+      <td>${entry.farmerId}</td>
+      <td>${entry.numBags}</td>
+      <td>
+        <button class="btn btn-edit" data-index="${index}">Edit</button>
+        <button class="btn btn-delete" data-index="${index}">Delete</button>
+      </td>
+    `;
+    dataTableBody.appendChild(tr);
+  });
+  const total = entries.reduce((sum, e) => sum + Number(e.numBags), 0);
+  totalBagsDiv.textContent = `Total Bags: ${total}`;
+  saveData();
+}
+
+// Form workflow
+form.addEventListener('submit', function(e) {
+  e.preventDefault();
+  const centerCode = centerCodeInput.value.trim(),
+    feedType = feedTypeInput.value,
+    farmerId = farmerIdInput.value.trim(),
+    numBags = parseInt(numBagsInput.value, 10);
+
+  if (!centerCode) { alert('Center Code is required.'); centerCodeInput.focus(); return;}
+  if (!farmerId)   { alert('Farmer ID is required.'); farmerIdInput.focus(); return;}
+  if (!numBags || numBags < 1) { alert('Number of Bags must be 1 or more.'); numBagsInput.focus(); return;}
+
+  if (editIndex !== -1) {
+    let duplicateIndex = entries.findIndex((entry, idx) =>
+      entry.centerCode === centerCode && entry.feedType === feedType &&
+      entry.farmerId === farmerId && idx !== editIndex);
+    if (duplicateIndex !== -1) { alert('Entry already exists; please edit the existing one.'); farmerIdInput.focus(); return; }
+    entries[editIndex] = { centerCode, feedType, farmerId, numBags };
+    showMessage('Entry updated successfully.');
+  } else {
+    let existingIndex = entries.findIndex(entry =>
+      entry.centerCode === centerCode && entry.feedType === feedType &&
+      entry.farmerId === farmerId);
+    if (existingIndex !== -1) { alert('Entry already exists; please edit the existing one.'); farmerIdInput.focus(); return; }
+    entries.push({ centerCode, feedType, farmerId, numBags });
+    showMessage('Entry added successfully.');
+  }
+  if (!centerCodeInput.disabled) lockCenterAndFeed(true);
+  updateTable(); resetForm();
+});
+dataTableBody.addEventListener('click', function(e) {
+  if (e.target.classList.contains('btn-edit')) {
+    const idx = parseInt(e.target.getAttribute('data-index'), 10);
+    editEntry(idx);
+  } else if (e.target.classList.contains('btn-delete')) {
+    const idx = parseInt(e.target.getAttribute('data-index'), 10);
+    deleteEntry(idx);
+  }
+});
+function editEntry(index) {
+  const entry = entries[index];
+  centerCodeInput.value = entry.centerCode;
+  feedTypeInput.value = entry.feedType;
+  farmerIdInput.value = entry.farmerId;
+  numBagsInput.value = entry.numBags;
+  editIndex = index;
+  submitBtn.textContent = 'Update Entry';
+  lockCenterAndFeed(false);
+  setTimeout(() => farmerIdInput.focus(), 80);
+}
+function deleteEntry(index) {
+  if (confirm('Are you sure you want to delete this entry?')) {
+    entries.splice(index, 1);
+    updateTable();
+    showMessage('Entry deleted successfully.');
+    if (entries.length === 0) {centerCodeInput.value = '';feedTypeInput.value = 'Pro';lockCenterAndFeed(false);resetForm();}
+    else { prefillCenterAndFeed();}
+  }
+}
+unlockBtn.addEventListener('click', function() {
+  lockCenterAndFeed(false);
+  showMessage('Center Code and Feed Type fields unlocked.');
+  setTimeout(() => centerCodeInput.focus(), 80);
+});
+summaryBtn.addEventListener('click', function() {
+  if (entries.length === 0) {alert('No entries to summarize.'); return;}
+  showSummary();
+});
+closeSummaryBtn.addEventListener('click', function() {
+  summaryModal.style.display = 'none';
+});
+function showSummary() {
+  const summary = {};
+  entries.forEach(e => { if (!summary[e.centerCode]) summary[e.centerCode]=0; summary[e.centerCode] += Number(e.numBags); });
+  summaryTableBody.innerHTML = '';
+  Object.entries(summary).forEach(([center, totalBags]) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${center}</td><td>${totalBags}</td>`;
+    summaryTableBody.appendChild(tr);
+  });
+  summaryModal.style.display = 'block';
+  summaryModal.focus();
+}
+window.addEventListener('click', (e) => { if (e.target === summaryModal) summaryModal.style.display = 'none'; });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') summaryModal.style.display = 'none'; });
+
+// EXPORT TO EXCEL
+exportBtn.addEventListener('click', function() {
+  const ws_data = [
+    ["Center Code", "Feed Type", "Farmer ID", "Number of Bags"],
+    ...entries.map(e => [e.centerCode, e.feedType, e.farmerId, e.numBags])
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(ws_data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "FeedList");
+  XLSX.writeFile(wb, "Kpt-Feed-List.xlsx");
+});
+// CLEAR ALL
+clearBtn.addEventListener('click', function() {
+  if (!entries.length) return showMessage('No entries to clear!');
+  if (!confirm('Are you sure to delete ALL saved entries? This cannot be undone.')) return;
+  entries = [];
+  localStorage.removeItem(STORAGE_KEY);
+  updateTable();
+  resetForm();
+  showMessage('All entries cleared successfully!');
+});
+// Keyboard navigation (for mobile/desktop)
+centerCodeInput.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); feedTypeInput.focus();}});
+feedTypeInput.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); farmerIdInput.focus();}});
+farmerIdInput.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); numBagsInput.focus();}});
+numBagsInput.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); submitBtn.click();}});
+</script>
+</body>
+</html>
