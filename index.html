@@ -3,275 +3,1054 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>KPT MCC Feed List</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Inter:wght@400;700&display=swap">
+<title>Milkymist-Kattuputhur MCC - Farmer Feed sales Report Portal</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<!-- SheetJS for Excel Operations -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<!-- html2canvas for Image Generation -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<!-- jsPDF for PDF Generation -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<!-- jsPDF-AutoTable for Vector Tables -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
 <style>
-/* Base Reset & Modern Typography */
-body { font-family: 'Inter', sans-serif; background: #f0f4f9; margin: 0; padding: 12px; color: #1e293b; }
+:root {
+  --primary: #0284c7;
+  --primary-dark: #0369a1;
+  --primary-light: #e0f2fe;
+  --surface: #ffffff;
+  --bg: #edf2f7;
+  --border: #e2e8f0;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --radius-lg: 16px;
+  --radius-md: 10px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+  --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.07);
+}
 
-/* Header Layout */
-.header-container { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; padding: 0 4px; }
-.app-title { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 1.45em; background: linear-gradient(to right, #1e40af, #3b82f6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 0; letter-spacing: -0.8px; }
-#totalBags { font-weight: 700; color: #1d4ed8; background: #ffffff; padding: 8px 16px; border-radius: 12px; font-size: 0.95em; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
+* { box-sizing: border-box; }
+body { 
+  font-family: 'Inter', sans-serif; 
+  background: var(--bg); 
+  margin: 0; 
+  padding: 12px; 
+  color: var(--text-main); 
+}
 
-/* FIXED SINGLE LINE MENU */
-#topControls { display: flex; flex-wrap: nowrap; gap: 6px; justify-content: space-between; margin-bottom: 16px; }
-#topControls button { flex: 1; min-width: 0; height: 60px; padding: 4px; font-size: 0.78em; line-height: 1.1; border: none; border-radius: 14px; font-weight: 700; cursor: pointer; white-space: normal; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.08); transition: transform 0.1s; gap: 2px; }
-#topControls button:active { transform: scale(0.95); }
-#topControls svg { width: 18px; height: 18px; stroke: white; fill: none; stroke-width: 2.5; }
+/* Header */
+.header-container { 
+  display: flex; 
+  justify-content: space-between; 
+  align-items: center; 
+  max-width: 1400px;
+  margin: 0 auto 14px auto; 
+  padding: 0 4px;
+}
+.header-titles {
+  display: flex;
+  flex-direction: column;
+}
+.app-title { 
+  font-family: 'Plus Jakarta Sans', sans-serif; 
+  font-weight: 800; 
+  font-size: 1.25rem; 
+  background: linear-gradient(135deg, #0369a1, #0284c7); 
+  -webkit-background-clip: text; 
+  -webkit-text-fill-color: transparent; 
+  margin: 0; 
+  letter-spacing: -0.4px; 
+}
+.app-tagline {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+#totalBags { 
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700; 
+  color: var(--primary-dark); 
+  background: var(--surface); 
+  padding: 6px 14px; 
+  border-radius: 9999px; 
+  font-size: 0.85rem; 
+  box-shadow: var(--shadow-sm); 
+  border: 1px solid var(--border); 
+  white-space: nowrap;
+}
 
-.tab-btn { background: linear-gradient(135deg, #2563eb 0%, #10b981 100%); }
-.sync-btn { background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%); }
-.clear-btn { background: linear-gradient(135deg, #f97316 0%, #dc2626 100%); }
+/* Tab Bar - Centered & Non-Scrolling */
+.controls-container {
+  max-width: 1400px;
+  margin: 0 auto 16px auto;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+#topControls { 
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  width: 100%;
+  max-width: 600px;
+  background: #e2e8f0; 
+  padding: 4px; 
+  border-radius: 14px; 
+  gap: 4px;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.04);
+}
+#topControls button { 
+  border: none; 
+  background: transparent;
+  color: #475569;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 8px 2px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  white-space: nowrap;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+#topControls button svg { 
+  width: 18px; 
+  height: 18px; 
+  stroke: #475569; 
+  fill: none; 
+  stroke-width: 2.2; 
+}
+#topControls button:hover {
+  color: var(--primary-dark);
+  background: rgba(255, 255, 255, 0.6);
+}
+#topControls button:hover svg {
+  stroke: var(--primary-dark);
+}
+#topControls button:active {
+  background: #ffffff;
+  color: var(--primary-dark);
+}
 
-/* Form & Input Styling */
-form { background: #fff; padding: 22px; border-radius: 20px; max-width: 450px; margin: 0 auto 16px auto; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05); border: 1px solid #f1f5f9; }
-label { font-weight: 700; margin-top: 14px; display: block; font-size: 0.8em; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; }
-input, select { width: 100%; padding: 14px; margin-top: 6px; border-radius: 12px; border: 1px solid #e2e8f0; font-size: 16px; box-sizing: border-box; background: #f8fafc; color: #334155; }
-input:disabled, select:disabled { background-color: #f1f5f9 !important; color: #94a3b8; cursor: not-allowed; border-color: #cbd5e1; }
-.form-btn { margin-top: 20px; background: #0f172a; color: #fff; width: 100%; height: 52px; border-radius: 12px; font-weight: 700; border: none; font-size: 1.05em; cursor: pointer; }
+@media (min-width: 600px) {
+  #topControls {
+    border-radius: 9999px;
+    padding: 5px;
+    gap: 6px;
+  }
+  #topControls button {
+    flex-direction: row;
+    font-size: 0.86rem;
+    padding: 8px 12px;
+    border-radius: 9999px;
+    gap: 6px;
+  }
+}
 
-/* Table styling */
-.table-container { background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.04); border: 1px solid #f1f5f9; }
-table { width: 100%; border-collapse: collapse; }
-th, td { padding: 14px 10px; text-align: center; border-bottom: 1px solid #f1f5f9; font-size: 0.9em; }
-th { background: #f8fafc; color: #64748b; font-weight: 700; font-size: 0.7em; text-transform: uppercase; }
+/* Layout */
+.main-wrapper {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+@media (min-width: 900px) {
+  .main-wrapper {
+    grid-template-columns: 340px 1fr;
+    align-items: start;
+  }
+}
 
-/* Summary Modal & Special Export Icon */
-#summaryModal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7); z-index: 999; backdrop-filter: blur(6px); }
-#summaryContent { background: #fff; margin: 25px auto; padding: 24px; border-radius: 24px; width: 92%; max-width: 600px; max-height: 85vh; overflow-y: auto; }
+/* Form Panel */
+.panel {
+  background: var(--surface);
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border);
+}
+.panel-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0 0 14px 0;
+  color: var(--text-main);
+}
+label { 
+  font-weight: 600; 
+  margin-top: 12px; 
+  display: block; 
+  font-size: 0.72rem; 
+  color: var(--text-muted); 
+  text-transform: uppercase; 
+  letter-spacing: 0.5px; 
+}
+label:first-of-type { margin-top: 0; }
+input, select { 
+  width: 100%; 
+  padding: 10px 12px; 
+  margin-top: 5px; 
+  border-radius: var(--radius-md); 
+  border: 1.5px solid var(--border); 
+  font-size: 0.9rem; 
+  background: #f8fafc; 
+  color: var(--text-main); 
+  outline: none;
+  font-family: inherit;
+  transition: all 0.2s ease;
+}
+input:focus, select:focus {
+  border-color: var(--primary);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+}
+.form-btn { 
+  margin-top: 18px; 
+  background: linear-gradient(135deg, #0f172a, #1e293b); 
+  color: #fff; 
+  width: 100%; 
+  height: 44px; 
+  border-radius: var(--radius-md); 
+  font-weight: 700; 
+  border: none; 
+  font-size: 0.92rem; 
+  cursor: pointer; 
+  transition: all 0.2s;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+}
+.form-btn:hover { background: #000; }
 
-.icon-btn { border:none; width:48px; height:48px; border-radius:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition: all 0.2s ease; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
-.icon-btn svg { width: 24px; height: 24px; stroke: white; stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.bg-emerald { background: #10b981; } 
-.bg-rose { background: #f43f5e; }
+/* Data Table */
+.table-panel { display: flex; flex-direction: column; }
+.table-container { 
+  background: var(--surface); 
+  border-radius: var(--radius-lg); 
+  box-shadow: var(--shadow-md); 
+  border: 1px solid var(--border); 
+  overflow-x: hidden;
+}
+table { 
+  width: 100%; 
+  border-collapse: collapse; 
+  text-align: left; 
+}
+th, td { 
+  padding: 9px 8px; 
+  border-bottom: 1px solid var(--border); 
+  font-size: 0.84rem; 
+  vertical-align: middle;
+}
+th { 
+  background: #f8fafc; 
+  color: var(--text-muted); 
+  font-weight: 700; 
+  font-size: 0.72rem; 
+  text-transform: uppercase; 
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+tbody tr:hover { background: #fcfdfe; }
+
+.feed-cell {
+  white-space: normal;
+  word-break: normal;
+  line-height: 1.2;
+  font-size: 0.82rem;
+}
+.single-line {
+  white-space: nowrap;
+}
+
+/* Action Icon Buttons */
+.action-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.action-icon-btn {
+  border: none;
+  background: transparent;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 7px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+.action-icon-btn svg { 
+  width: 16px; 
+  height: 16px; 
+  stroke-width: 2.2; 
+  fill: none; 
+  display: block;
+}
+.action-icon-btn.edit-btn { 
+  background: #e0f2fe; 
+}
+.action-icon-btn.edit-btn svg { 
+  stroke: #0284c7; 
+}
+.action-icon-btn.edit-btn:hover { 
+  background: #bae6fd; 
+}
+.action-icon-btn.del-btn { 
+  background: #ffe4e6; 
+}
+.action-icon-btn.del-btn svg { 
+  stroke: #e11d48; 
+}
+.action-icon-btn.del-btn:hover { 
+  background: #fecdd3; 
+}
+
+/* Modals */
+.modal-overlay { 
+  display: none; 
+  position: fixed; 
+  inset: 0; 
+  background: rgba(15, 23, 42, 0.6); 
+  z-index: 999; 
+  backdrop-filter: blur(4px); 
+  overflow-y: auto;
+  padding: 12px;
+}
+.modal-card { 
+  background: #ffffff; 
+  margin: 10px auto; 
+  padding: 18px; 
+  border-radius: 18px; 
+  width: 100%; 
+  max-width: 650px; 
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--border);
+}
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+  border-bottom: 1.5px solid #f1f5f9;
+  padding-bottom: 10px;
+}
+.modal-header h3 { 
+  margin: 0; 
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.15rem; 
+  color: var(--text-main); 
+  font-weight: 800;
+}
+.modal-header span { font-size: 0.75rem; color: var(--text-muted); display: block; margin-top: 3px; }
+
+/* Download Modal Grid */
+.download-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.download-card-option {
+  border: 1.5px solid var(--border);
+  background: #f8fafc;
+  padding: 16px 10px;
+  border-radius: var(--radius-md);
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.download-card-option:hover {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  transform: translateY(-2px);
+}
+.download-card-option svg { width: 26px; height: 26px; stroke: var(--primary); fill: none; stroke-width: 2; }
+.download-card-option strong { font-size: 0.85rem; color: var(--text-main); }
+.download-card-option span { font-size: 0.7rem; color: var(--text-muted); }
+
+/* Import ID Prompt Modal */
+.custom-prompt-input {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  font-size: 1rem;
+  margin: 12px 0 16px 0;
+  outline: none;
+}
+.prompt-btn-group {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.prompt-btn {
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+}
+.prompt-cancel { background: #f1f5f9; color: #475569; }
+.prompt-confirm { background: var(--primary); color: #fff; }
+
+/* Fixed & Responsive Summary Table Layout (Prevents Header Overlap) */
+.summary-table-wrap {
+  width: 100%;
+  overflow-x: hidden;
+}
+.summary-table { 
+  width: 100%; 
+  margin-bottom: 12px; 
+  border-collapse: collapse; 
+  table-layout: fixed;
+}
+.summary-table th { 
+  background: #f1f5f9; 
+  color: #334155; 
+  font-weight: 700; 
+  border-top: 1px solid var(--border); 
+  font-size: 0.72rem; 
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+}
+.summary-table td, .summary-table th { 
+  padding: 8px 4px; 
+  font-size: 0.82rem; 
+  vertical-align: middle;
+}
+.summary-table th.col-sno, .summary-table td.col-sno { width: 9%; text-align: center; }
+.summary-table th.col-ctr, .summary-table td.col-ctr { width: 17%; text-align: left; }
+.summary-table th.col-feed, .summary-table td.col-feed { width: 44%; text-align: left; }
+.summary-table th.col-bag, .summary-table td.col-bag { width: 13%; text-align: right; }
+.summary-table th.col-tot, .summary-table td.col-tot { width: 17%; text-align: right; }
+
+.summary-feed-name {
+  display: inline-block;
+  line-height: 1.25;
+  word-break: normal;
+  white-space: normal;
+  font-size: 0.8rem;
+}
+.grand-total-row { background: #eff6ff !important; font-weight: 700; color: #1e40af; }
+
+.icon-btn-close { 
+  border: none; 
+  width: 32px; 
+  height: 32px; 
+  border-radius: 8px; 
+  cursor: pointer; 
+  display: flex; 
+  align-items: center; 
+  justify-content: center; 
+  background: #ffe4e6; 
+  color: #e11d48;
+}
+.icon-btn-close svg { width: 16px; height: 16px; stroke: #e11d48; fill: none; stroke-width: 2.2; }
+.empty-state { text-align: center; padding: 30px 16px; color: var(--text-muted); font-size: 0.88rem; }
 </style>
 </head>
 <body>
 
 <div class="header-container">
-  <h2 class="app-title">KPT MCC FEED LIST</h2>
-  <div id="totalBags">Total: 0</div>
+  <div class="header-titles">
+    <h2 class="app-title">Milkymist-Kattuputhur MCC</h2>
+    <span class="app-tagline">Farmer Feed sales Report Portal</span>
+  </div>
+  <div id="totalBags">Total: 0 Bags</div>
 </div>
 
-<div id="topControls">
-  <button id="unlockBtn" class="tab-btn">
-    <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path></svg>
-    Unlock
-  </button>
-  <button id="summaryBtn" class="tab-btn">
-    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-    Summary
-  </button>
-  <button id="syncBtn" class="sync-btn">
-    <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-    Sync
-  </button>
-  <button id="exportBtn" class="tab-btn">
-    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><polyline points="9 15 12 18 15 15"></polyline></svg>
-    Export
-  </button>
-  <button id="clearBtn" class="clear-btn">
-    <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
-    Reset
-  </button>
+<!-- Tabs Bar -->
+<div class="controls-container">
+  <div id="topControls">
+    <button id="summaryBtn" title="Summary View">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+      Summary
+    </button>
+    <button id="downloadBtn" title="Download Options">
+      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+      Download
+    </button>
+    <button id="syncBtn" title="Sync to Sheets">
+      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+      Sync
+    </button>
+    <button id="importBtn" title="Import from Sheets">
+      <svg viewBox="0 0 24 24"><polyline points="8 17 12 21 16 17"></polyline><line x1="12" y1="12" x2="12" y2="21"></line><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"></path></svg>
+      Import
+    </button>
+    <button id="clearBtn" title="Clear Local Data">
+      <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+      Clear
+    </button>
+  </div>
 </div>
 
-<form id="dataForm">
-  <label>Center Code</label>
-  <input id="centerCode" inputmode="numeric" required onmousedown="checkLocked()" ontouchstart="checkLocked()" />
-  
-  <label>Feed Type</label>
-  <select id="feedType" onmousedown="checkLocked()" ontouchstart="checkLocked()"> 
-    <option>CF 70 KG</option> <option>CF 70 KG PRO PLUS</option> <option>CF 50 KG</option> <option>CF 50 KG PRO PLUS</option> 
-  </select>
+<div class="main-wrapper">
+  <!-- Left Side: Form -->
+  <div class="panel">
+    <div class="panel-title">Add / Edit Entry</div>
+    <form id="dataForm">
+      <label>Center Code</label>
+      <input id="centerCode" inputmode="numeric" placeholder="e.g. 101" required />
+      
+      <label>Feed Type</label>
+      <select id="feedType"> 
+        <option>CF 70 KG</option>
+        <option>CF 70 KG PRO PLUS</option>
+        <option>CF 50 KG</option>
+        <option>CF 50 KG PRO PLUS</option> 
+      </select>
 
-  <label>Farmer ID</label> <input id="farmerId" inputmode="numeric" required />
-  <label>Number of Bags</label> <input id="numBags" type="number" min="1" required />
-  <button class="form-btn" id="submitBtn">Add Entry</button>
-</form>
+      <label>Farmer ID</label>
+      <input id="farmerId" inputmode="numeric" placeholder="e.g. 504" required />
+      
+      <label>Number of Bags</label>
+      <input id="numBags" type="number" min="1" placeholder="Quantity" required />
+      
+      <button class="form-btn" id="submitBtn">Add Entry</button>
+    </form>
+  </div>
 
-<div class="table-container">
-  <table id="dataTable">
-    <thead><tr><th>S.No</th><th>Center</th><th>Feed</th><th>Farmer</th><th>Bags</th><th>Action</th></tr></thead>
-    <tbody></tbody>
-  </table>
+  <!-- Right Side: Table -->
+  <div class="table-panel">
+    <div class="table-container">
+      <table id="dataTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Center</th>
+            <th>Feed Type</th>
+            <th>Farmer</th>
+            <th>Bags</th>
+            <th style="text-align:center">Action</th>
+          </tr>
+        </thead>
+        <tbody id="dataTableBody"></tbody>
+      </table>
+      <div id="emptyNotice" class="empty-state" style="display:none">No entries recorded yet.</div>
+    </div>
+  </div>
 </div>
 
-<div id="summaryModal">
-  <div id="summaryContent">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
-      <strong style="font-size:1.3em; color:#0f172a; font-family:'Outfit'">Daily Summary</strong>
-      <div style="display:flex;gap:12px">
-        <button id="exportSummary" class="icon-btn bg-emerald" title="Download Summary">
-          <svg viewBox="0 0 24 24"><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"></path><polyline points="16 16 12 20 8 16"></polyline><line x1="12" y1="12" x2="12" y2="20"></line></svg>
-        </button>
-        <button id="closeSummary" class="icon-btn bg-rose" title="Close">
-          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-        </button>
+<!-- Download Selection Modal -->
+<div id="downloadModal" class="modal-overlay">
+  <div class="modal-card" style="max-width: 500px;">
+    <div class="modal-header">
+      <div>
+        <h3>Download Data</h3>
+        <span>Select export format</span>
+      </div>
+      <button class="icon-btn-close" onclick="closeModal('downloadModal')">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <div class="download-grid">
+      <div class="download-card-option" id="dlRawExcel">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line></svg>
+        <strong>Detailed List</strong>
+        <span>All Entries (.xlsx)</span>
+      </div>
+      <div class="download-card-option" id="dlSummaryExcel">
+        <svg viewBox="0 0 24 24"><path d="M18 20V10"></path><path d="M12 20V4"></path><path d="M6 20v-6"></path></svg>
+        <strong>Summary Excel</strong>
+        <span>Centerwise (.xlsx)</span>
+      </div>
+      <div class="download-card-option" id="dlSummaryImage">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+        <strong>Summary Image</strong>
+        <span>Export PNG</span>
+      </div>
+      <div class="download-card-option" id="dlSummaryPDF">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+        <strong>Summary PDF</strong>
+        <span>Lightweight Vector PDF</span>
       </div>
     </div>
-    <table>
-      <thead><tr><th>S.No</th><th>Center</th><th>Feed</th><th>Bag</th><th>Total Bag</th></tr></thead>
-      <tbody id="summaryTable"></tbody>
-    </table>
+  </div>
+</div>
+
+<!-- Centerwise Sales Data Summary Modal -->
+<div id="summaryModal" class="modal-overlay">
+  <div id="summaryCard" class="modal-card">
+    <div class="modal-header">
+      <div>
+        <h3 id="summaryTitleDisplay">Centerwise Sales Data</h3>
+        <span>Consolidated Bag Counts per Center</span>
+      </div>
+      <button id="closeSummaryBtn" class="icon-btn-close" onclick="closeModal('summaryModal')">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <div class="summary-table-wrap">
+      <table class="summary-table">
+        <thead>
+          <tr>
+            <th class="col-sno">#</th>
+            <th class="col-ctr">CENTER</th>
+            <th class="col-feed">FEED TYPE</th>
+            <th class="col-bag">BAG</th>
+            <th class="col-tot">TOTAL</th>
+          </tr>
+        </thead>
+        <tbody id="summaryTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Custom Numeric Import Prompt Modal -->
+<div id="importModal" class="modal-overlay">
+  <div class="modal-card" style="max-width: 380px;">
+    <div class="modal-header">
+      <div>
+        <h3>Import Records</h3>
+        <span>Enter Employee ID to proceed</span>
+      </div>
+      <button class="icon-btn-close" onclick="closeModal('importModal')">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <input type="text" inputmode="numeric" pattern="[0-9]*" id="importEmpIdInput" class="custom-prompt-input" placeholder="Enter Employee ID" />
+    <div class="prompt-btn-group">
+      <button class="prompt-btn prompt-cancel" onclick="closeModal('importModal')">Cancel</button>
+      <button class="prompt-btn prompt-confirm" id="confirmImportBtn">Import</button>
+    </div>
   </div>
 </div>
 
 <script>
-const STORAGE_KEY='kpt_mcc_premium_v2';
+const STORAGE_KEY = 'kpt_mcc_premium_v2';
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxO1k_l_Ius4NJoLHC26Ep8zU9T1EpyG2AqbKkeZjvD_Sd1sxsTlL3h_2hqtge1bZ0k/exec';
-const form=document.getElementById('dataForm');
-const tbody=document.querySelector('#dataTable tbody');
-const summaryBody=document.getElementById('summaryTable');
-const totalDiv=document.getElementById('totalBags');
-const summaryModal=document.getElementById('summaryModal');
-const submitBtn=document.getElementById('submitBtn');
-const centerInput=document.getElementById('centerCode');
-const feedInput=document.getElementById('feedType');
-const farmerInput=document.getElementById('farmerId');
-const bagInput=document.getElementById('numBags');
-let entries=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');
-let editIndex=-1;
 
-function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(entries))}
-function lockCenter(lock){centerInput.disabled=lock;feedInput.disabled=lock}
-function checkLocked() { if(centerInput.disabled) alert("Unlock field to edit Center Code or Feed Type."); }
+const form = document.getElementById('dataForm');
+const tbody = document.getElementById('dataTableBody');
+const emptyNotice = document.getElementById('emptyNotice');
+const summaryBody = document.getElementById('summaryTableBody');
+const totalDiv = document.getElementById('totalBags');
+const submitBtn = document.getElementById('submitBtn');
+const centerInput = document.getElementById('centerCode');
+const feedInput = document.getElementById('feedType');
+const farmerInput = document.getElementById('farmerId');
+const bagInput = document.getElementById('numBags');
+const importEmpIdInput = document.getElementById('importEmpIdInput');
 
-function render(){
- tbody.innerHTML='';
- let total=0;
- entries.forEach((e,i)=>{
-  total+=Number(e.bags);
-  tbody.innerHTML+=`<tr>
-    <td>${i+1}</td>
-    <td>${e.center}</td>
-    <td>${e.feed}</td>
-    <td>${e.farmer}</td>
-    <td>${e.bags}</td>
-    <td style="display:flex;gap:8px;justify-content:center">
-      <button onclick="edit(${i})" style="border:none; background:#38bdf8; color:white; border-radius:8px; padding:6px;">✏️</button>
-      <button onclick="del(${i})" style="border:none; background:#fb7185; color:white; border-radius:8px; padding:6px;">🗑️</button>
-    </td>
+let entries = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+let editIndex = -1;
+
+function save() { 
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); 
+}
+
+function openModal(id) { document.getElementById(id).style.display = 'block'; }
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+function render() {
+  tbody.innerHTML = '';
+  let total = 0;
+  
+  if (entries.length === 0) {
+    emptyNotice.style.display = 'block';
+  } else {
+    emptyNotice.style.display = 'none';
+    entries.forEach((e, i) => {
+      total += Number(e.bags);
+      tbody.innerHTML += `<tr>
+        <td class="single-line">${i + 1}</td>
+        <td class="single-line"><strong>${e.center}</strong></td>
+        <td class="feed-cell">${e.feed}</td>
+        <td class="single-line">${e.farmer}</td>
+        <td class="single-line"><strong>${e.bags}</strong></td>
+        <td style="text-align:center" class="single-line">
+          <div class="action-group">
+            <button class="action-icon-btn edit-btn" title="Edit" onclick="edit(${i})">
+              <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+            </button>
+            <button class="action-icon-btn del-btn" title="Delete" onclick="del(${i})">
+              <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            </button>
+          </div>
+        </td>
+      </tr>`;
+    });
+  }
+  totalDiv.textContent = `Total: ${total} Bags`;
+  save();
+}
+
+function edit(i) {
+  const e = entries[i];
+  centerInput.value = e.center;
+  feedInput.value = e.feed;
+  farmerInput.value = e.farmer;
+  bagInput.value = e.bags;
+  editIndex = i;
+  submitBtn.textContent = 'Update Entry';
+  farmerInput.focus();
+}
+
+function del(i) {
+  if (confirm('Delete this entry?')) {
+    entries.splice(i, 1);
+    render();
+  }
+}
+
+form.onsubmit = e => {
+  e.preventDefault();
+  const data = {
+    center: centerInput.value.trim(),
+    feed: feedInput.value,
+    farmer: farmerInput.value.trim(),
+    bags: Number(bagInput.value)
+  };
+
+  const dup = entries.findIndex((x, idx) => 
+    x.center === data.center && x.farmer === data.farmer && x.feed === data.feed && idx !== editIndex
+  );
+
+  if (dup !== -1) {
+    alert('Duplicate Farmer ID for this Center & Feed Type!');
+    return;
+  }
+
+  if (editIndex > -1) {
+    entries[editIndex] = data;
+    editIndex = -1;
+    submitBtn.textContent = 'Add Entry';
+  } else {
+    entries.push(data);
+  }
+
+  const keepCenter = data.center;
+  const keepFeed = data.feed;
+  form.reset();
+  centerInput.value = keepCenter;
+  feedInput.value = keepFeed;
+  farmerInput.focus();
+  render();
+};
+
+/* Summary Data Calculations */
+function getSummaryData() {
+  let grandTotal = 0;
+  const centerFeedMap = {};
+  const feedTotals = {};
+
+  entries.forEach(e => {
+    if (!centerFeedMap[e.center]) centerFeedMap[e.center] = {};
+    if (!centerFeedMap[e.center][e.feed]) centerFeedMap[e.center][e.feed] = 0;
+    centerFeedMap[e.center][e.feed] += Number(e.bags);
+    feedTotals[e.feed] = (feedTotals[e.feed] || 0) + Number(e.bags);
+    grandTotal += Number(e.bags);
+  });
+
+  return { centerFeedMap, feedTotals, grandTotal };
+}
+
+function populateSummaryTable() {
+  summaryBody.innerHTML = '';
+  const { centerFeedMap, feedTotals, grandTotal } = getSummaryData();
+  let sn = 1;
+
+  for (const c in centerFeedMap) {
+    let centerTotal = 0;
+    const feeds = Object.keys(centerFeedMap[c]);
+    feeds.forEach((f, idx) => {
+      const bags = centerFeedMap[c][f];
+      centerTotal += bags;
+      summaryBody.innerHTML += `<tr>
+        <td class="col-sno">${sn++}</td>
+        <td class="col-ctr"><strong>${c}</strong></td>
+        <td class="col-feed"><span class="summary-feed-name">${f}</span></td>
+        <td class="col-bag"><strong>${bags}</strong></td>
+        <td class="col-tot">${idx === feeds.length - 1 ? '<strong>' + centerTotal + '</strong>' : ''}</td>
+      </tr>`;
+    });
+  }
+
+  for (const f in feedTotals) {
+    summaryBody.innerHTML += `<tr style="background:#f8fafc">
+      <td colspan="2"></td>
+      <td class="col-feed"><strong>${f} Total</strong></td>
+      <td colspan="2" style="text-align:right;"><strong>${feedTotals[f]}</strong></td>
+    </tr>`;
+  }
+
+  summaryBody.innerHTML += `<tr class="grand-total-row">
+    <td colspan="2"></td>
+    <td class="col-feed"><strong>Grand Total</strong></td>
+    <td colspan="2" style="text-align:right;"><strong>${grandTotal} Bags</strong></td>
   </tr>`;
- });
- totalDiv.textContent='Total: '+total;
- save();
 }
 
-function edit(i){
- const e=entries[i];
- centerInput.value=e.center; feedInput.value=e.feed;
- farmerInput.value=e.farmer; bagInput.value=e.bags;
- editIndex=i; submitBtn.textContent='Update Entry';
- lockCenter(false); farmerInput.focus();
-}
-
-function del(i){if(confirm('Delete this entry?')){entries.splice(i,1);render()}}
-
-form.onsubmit=e=>{
- e.preventDefault();
- const data={center:centerInput.value.trim(),feed:feedInput.value,farmer:farmerInput.value.trim(),bags:bagInput.value};
- const dup=entries.findIndex((x,idx)=>x.center===data.center && x.farmer===data.farmer && x.feed===data.feed && idx!==editIndex);
- if(dup!==-1){alert('Duplicate Farmer ID for same Center & Feed');return;}
- if(editIndex>-1){entries[editIndex]=data;editIndex=-1;submitBtn.textContent='Add Entry'}
- else entries.push(data);
- const keepC=data.center; const keepF=data.feed;
- form.reset(); centerInput.value=keepC; feedInput.value=keepF;
- lockCenter(true); farmerInput.focus(); render();
+/* 1. Summary Button */
+document.getElementById('summaryBtn').onclick = () => {
+  populateSummaryTable();
+  openModal('summaryModal');
 };
 
-document.getElementById('syncBtn').onclick = async () => {
-    if (entries.length === 0) return alert("No data to sync!");
-    if (!confirm("Are you verify all your data correct?")) return;
-    const empId = prompt("Enter your Employee ID:");
-    if (!empId) return alert("Employee ID is required!");
+/* 2. Download Modal & Handlers */
+document.getElementById('downloadBtn').onclick = () => {
+  if (entries.length === 0) return alert("No data available to download!");
+  openModal('downloadModal');
+};
 
-    const btn = document.getElementById('syncBtn');
-    btn.disabled = true; btn.style.opacity = "0.5";
+// Detailed Excel
+document.getElementById('dlRawExcel').onclick = () => {
+  const ws = [['Center', 'Feed', 'Farmer', 'Bags'], ...entries.map(e => [e.center, e.feed, e.farmer, e.bags])];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ws), 'Feed_List');
+  XLSX.writeFile(wb, 'KPT_Feed_List.xlsx');
+  closeModal('downloadModal');
+};
 
-    try {
-        await fetch(SCRIPT_URL, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ employeeId: empId, entries: entries })
-        });
-        alert("Sync Request Sent! Please check your Google Sheet.");
-    } catch (e) {
-        alert("Error connecting to server.");
-    } finally {
-        btn.disabled = false; btn.style.opacity = "1";
+// Summary Excel
+document.getElementById('dlSummaryExcel').onclick = () => {
+  const { centerFeedMap, feedTotals, grandTotal } = getSummaryData();
+  const rows = [['S.No', 'Center', 'Feed', 'Bag', 'Center Total']];
+  let sn = 1;
+
+  for (const c in centerFeedMap) {
+    let centerTotal = 0;
+    const feeds = Object.keys(centerFeedMap[c]);
+    feeds.forEach((f, idx) => {
+      const bags = centerFeedMap[c][f];
+      centerTotal += bags;
+      rows.push([sn++, c, f, bags, idx === feeds.length - 1 ? centerTotal : '']);
+    });
+  }
+  rows.push([]);
+  for (const f in feedTotals) {
+    rows.push(['', '', `${f} Total`, '', feedTotals[f]]);
+  }
+  rows.push(['', '', 'Grand Total', '', grandTotal]);
+
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Centerwise_Sales');
+  XLSX.writeFile(wb, 'Centerwise_Sales_Data.xlsx');
+  closeModal('downloadModal');
+};
+
+// Summary Image Export
+document.getElementById('dlSummaryImage').onclick = async () => {
+  closeModal('downloadModal');
+  populateSummaryTable();
+  openModal('summaryModal');
+
+  const card = document.getElementById('summaryCard');
+  const closeBtn = document.getElementById('closeSummaryBtn');
+  closeBtn.style.display = 'none';
+
+  try {
+    const canvas = await html2canvas(card, { scale: 2, backgroundColor: '#ffffff' });
+    const link = document.createElement('a');
+    link.download = 'Centerwise_Sales_Data.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  } catch (err) {
+    alert('Failed to generate image snapshot.');
+  } finally {
+    closeBtn.style.display = 'flex';
+  }
+};
+
+// Summary PDF Export (Grand Total on Last Page Only)
+document.getElementById('dlSummaryPDF').onclick = () => {
+  closeModal('downloadModal');
+  
+  const { centerFeedMap, feedTotals, grandTotal } = getSummaryData();
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF('p', 'mm', 'a4');
+  let sn = 1;
+
+  // Build Table Rows
+  const tableRows = [];
+  for (const c in centerFeedMap) {
+    let centerTotal = 0;
+    const feeds = Object.keys(centerFeedMap[c]);
+    feeds.forEach((f, idx) => {
+      const bags = centerFeedMap[c][f];
+      centerTotal += bags;
+      tableRows.push([
+        sn++,
+        c,
+        f,
+        bags,
+        idx === feeds.length - 1 ? centerTotal : ''
+      ]);
+    });
+  }
+
+  // Subtotal rows
+  for (const f in feedTotals) {
+    tableRows.push([
+      '',
+      '',
+      `${f} Total`,
+      feedTotals[f],
+      ''
+    ]);
+  }
+
+  // Header Title
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.setTextColor(3, 105, 161);
+  doc.text('Milkymist-Kattuputhur MCC', 14, 15);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(100, 116, 139);
+  doc.text('Centerwise Sales Data - Consolidated Bag Counts', 14, 21);
+
+  doc.autoTable({
+    startY: 26,
+    head: [['S.No', 'Center', 'Feed', 'Bag', 'Total Bag']],
+    body: tableRows,
+    foot: [['', '', 'Grand Total', `${grandTotal} Bags`, '']],
+    showFoot: 'lastPage',
+    theme: 'striped',
+    styles: {
+      font: 'helvetica',
+      fontSize: 8.5,
+      cellPadding: 3.5,
+      textColor: [15, 23, 42]
+    },
+    headStyles: {
+      fillColor: [2, 132, 199],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold'
+    },
+    footStyles: {
+      fillColor: [224, 242, 254],
+      textColor: [3, 105, 161],
+      fontStyle: 'bold'
+    },
+    columnStyles: {
+      0: { cellWidth: 14, halign: 'center' },
+      1: { cellWidth: 35 },
+      2: { cellWidth: 'auto' },
+      3: { cellWidth: 25, halign: 'right' },
+      4: { cellWidth: 30, halign: 'right', fontStyle: 'bold' }
+    },
+    didParseCell: function(data) {
+      if (data.row.raw && String(data.row.raw[2]).includes('Total') && data.section === 'body') {
+        data.cell.styles.fillColor = [248, 250, 252];
+        data.cell.styles.fontStyle = 'bold';
+      }
+    },
+    didDrawPage: function (data) {
+      const pageCount = doc.internal.getNumberOfPages();
+      doc.setFontSize(8);
+      doc.setTextColor(148, 163, 184);
+      doc.text(
+        `Page ${doc.internal.getCurrentPageInfo().pageNumber} of ${pageCount}`,
+        doc.internal.pageSize.width - 25,
+        doc.internal.pageSize.height - 8
+      );
     }
-};
-
-document.getElementById('unlockBtn').onclick=()=>lockCenter(false);
-
-document.getElementById('summaryBtn').onclick=()=>{
- summaryBody.innerHTML='';
- let sn=1; let grandTotal=0;
- const centerFeedMap={}; const feedTotals={};
- entries.forEach(e=>{
-  if(!centerFeedMap[e.center]) centerFeedMap[e.center]={};
-  if(!centerFeedMap[e.center][e.feed]) centerFeedMap[e.center][e.feed]=0;
-  centerFeedMap[e.center][e.feed]+=Number(e.bags);
-  feedTotals[e.feed]=(feedTotals[e.feed]||0)+Number(e.bags);
-  grandTotal+=Number(e.bags);
- });
- for(const c in centerFeedMap){
-  let centerTotal=0;
-  const feeds=Object.keys(centerFeedMap[c]);
-  feeds.forEach((f,idx)=>{
-   const bags=centerFeedMap[c][f];
-   centerTotal+=bags;
-   summaryBody.innerHTML+=`<tr><td>${sn++}</td><td>${c}</td><td>${f}</td><td>${bags}</td><td>${idx===feeds.length-1?'<b>'+centerTotal+'</b>':''}</td></tr>`;
   });
- }
- for(const f in feedTotals){ summaryBody.innerHTML+=`<tr style="background:#f8fafc"><td></td><td></td><td><b>${f} Total</b></td><td></td><td><b>${feedTotals[f]}</b></td></tr>`; }
- summaryBody.innerHTML+=`<tr style="background:#f1f5f9"><td></td><td></td><td><b>Grand Total</b></td><td></td><td><b>${grandTotal}</b></td></tr>`;
- summaryModal.style.display='block';
+
+  doc.save('Milkymist_Centerwise_Sales_Summary.pdf');
 };
 
-document.getElementById('closeSummary').onclick=()=>summaryModal.style.display='none';
+/* 3. Sync Button */
+document.getElementById('syncBtn').onclick = async () => {
+  if (entries.length === 0) return alert("No data to sync!");
+  if (!confirm("Are you sure you want to sync all current records to Google Sheets?")) return;
+  const empId = prompt("Enter your Employee ID:");
+  if (!empId || !empId.trim()) return alert("Employee ID is required!");
 
-document.getElementById('exportSummary').onclick=()=>{
- const rows=[['Center','Feed','Bags','Center Total']];
- const centerFeedMap={};
- entries.forEach(e=>{
-  if(!centerFeedMap[e.center]) centerFeedMap[e.center]={};
-  centerFeedMap[e.center][e.feed]=(centerFeedMap[e.center][e.feed]||0)+Number(e.bags);
- });
- for(const c in centerFeedMap){
-  let centerTotal=0;
-  const feeds=Object.keys(centerFeedMap[c]);
-  feeds.forEach((f,idx)=>{
-    const bags=centerFeedMap[c][f];
-    centerTotal+=bags;
-    rows.push([c, f, bags, idx===feeds.length-1?centerTotal:'']);
-  });
- }
- const ws=XLSX.utils.aoa_to_sheet(rows);
- const wb=XLSX.utils.book_new();
- XLSX.utils.book_append_sheet(wb,ws,'Summary');
- XLSX.writeFile(wb,'KPT_Feed_Summary.xlsx');
+  const btn = document.getElementById('syncBtn');
+  btn.disabled = true;
+  btn.style.opacity = "0.5";
+
+  try {
+    await fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ employeeId: empId.trim(), entries: entries })
+    });
+    alert("Data Synced successfully to Google Sheets!");
+  } catch (e) {
+    alert("Sync error. Please check your network or script configuration.");
+  } finally {
+    btn.disabled = false;
+    btn.style.opacity = "1";
+  }
 };
 
-document.getElementById('clearBtn').onclick=()=>{
-    const code=prompt("To RESET all data, type 1234:");
-    if(code==="1234"){ entries=[]; render(); lockCenter(false); }
-    else if(code !== null) { alert("Wrong code!"); }
+/* 4. Import Button */
+document.getElementById('importBtn').onclick = () => {
+  importEmpIdInput.value = '';
+  openModal('importModal');
+  setTimeout(() => importEmpIdInput.focus(), 100);
 };
 
-document.getElementById('exportBtn').onclick=()=>{
- const ws=[['Center','Feed','Farmer','Bags'],...entries.map(e=>[e.center,e.feed,e.farmer,e.bags])];
- const wb=XLSX.utils.book_new();
- XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(ws),'Feed');
- XLSX.writeFile(wb,'KPT_Feed_List.xlsx');
+document.getElementById('confirmImportBtn').onclick = async () => {
+  const empId = importEmpIdInput.value.trim();
+  if (!empId) {
+    alert("Please enter a valid Employee ID to import!");
+    importEmpIdInput.focus();
+    return;
+  }
+  closeModal('importModal');
+
+  const btn = document.getElementById('importBtn');
+  btn.disabled = true;
+  btn.style.opacity = "0.5";
+
+  try {
+    const res = await fetch(`${SCRIPT_URL}?action=import&employeeId=${encodeURIComponent(empId)}`);
+    const data = await res.json();
+    if (Array.isArray(data) && data.length > 0) {
+      if (confirm(`Fetched ${data.length} records. Click OK to merge with local data, or Cancel to replace local data.`)) {
+        entries = [...entries, ...data];
+      } else {
+        entries = data;
+      }
+      render();
+      alert(`Import complete! ${data.length} records loaded.`);
+    } else {
+      alert("No matching records found in Google Sheet.");
+    }
+  } catch (err) {
+    alert("Failed to import data. Please check Web App URL permissions.");
+  } finally {
+    btn.disabled = false;
+    btn.style.opacity = "1";
+  }
+};
+
+/* 5. Clear Button */
+document.getElementById('clearBtn').onclick = () => {
+  const code = prompt("To RESET all local data, type 1234:");
+  if (code === "1234") { 
+    entries = []; 
+    render(); 
+  } else if (code !== null) { 
+    alert("Wrong code!"); 
+  }
 };
 
 render();
-if(entries.length){centerInput.value=entries[0].center;feedInput.value=entries[0].feed;lockCenter(true)}
 </script>
 </body>
 </html>
